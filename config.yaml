@@ -1,0 +1,65 @@
+# ===== SO-101 큐브 옮기기 설정 =====
+# 좌표: URDF base_link 기준 (m).  +x 로봇 정면, +y 로봇 왼쪽(바구니), z 위
+# 표시된 [보정] 값은 실물에서 calib_homography.py 결과로 채운다.
+
+robot:
+  port: /dev/ttyACM0          # [환경] ls /dev/ttyACM*
+  id: my_so101                # [환경] lerobot-calibrate 때 쓴 --robot.id (캘리브레이션 파일명)
+
+camera:
+  index: 0                    # [환경] 바구니 위 고정 카메라. 숫자 또는 /dev/video2 같은 경로
+  width: 640                 # 받은 탑뷰 사진과 동일 (LeRobot 녹화 설정)
+  height: 480
+  exposure: null              # 조명 흔들리면 숫자로 고정 (예: 150)
+
+kinematics:
+  urdf: urdf/so101_new_calib.urdf
+  # 모터 deg = sign * URDF각(deg) + offset.  calib_homography.py --teach 로 확인 후 수정
+  joint_sign:       {shoulder_pan: 1, shoulder_lift: 1, elbow_flex: 1, wrist_flex: 1, wrist_roll: 1}
+  joint_offset_deg: {shoulder_pan: 0, shoulder_lift: 0, elbow_flex: 0, wrist_flex: 0, wrist_roll: 0}
+  limit_margin_deg: 3
+  tool_offset: [0.0, 0.0, 0.0]  # 툴 프레임 기준 집는 점 미세조정 (m)
+  max_tilt_deg: 45              # 집기/놓기 높이에서 수직으로 안 닿을 때 기울일 최대 각도
+  max_tilt_transit_deg: 70      # 공중(나르는 높이)에서는 많이 기울여도 됨
+
+motion:
+  z_grasp: 0.020        # [보정] 집는 높이 (calib_homography 가 출력하는 평균 z)
+  z_approach: 0.060     # 큐브 바로 위 접근 높이 (여기서 수직 하강)
+  z_carry: 0.130        # 나르는 높이 (바구니 벽 9cm + 큐브 + 여유)
+  z_release: 0.045      # A4 위 놓는 높이 (책상 기준 2~3cm 위가 되도록)
+  dx: 0.0               # [보정] 집기 위치 보정 (m) - 실제 10회 평균 오차의 반대 부호
+  dy: 0.0
+  acceleration: 60      # STS3215 Acceleration (0=제한없음, 클수록 빠름 1~254)  -> 속도튜닝
+  velocity: 0           # Goal_Velocity (0=최대)
+  tol_transit: 6.0      # 허공 이동 도달 판정 (deg) - 크게 하면 빨라짐
+  tol_fine: 1.5         # 하강/집기 직전 도달 판정 (deg)
+  move_timeout: 3.0
+  skip_approach: false  # true: 접근점 생략하고 나르는 높이에서 바로 하강 (빠름, 덜 정확)
+  gripper_open: 45      # [보정] 0(닫힘)~100(열림). 큐브(2.5cm)보다 조금 넓게
+  gripper_close: 0
+  gripper_close_wait: 0.30
+  gripper_open_wait: 0.10
+  grasp_min: 6          # [보정] 닫은 뒤 그리퍼 값이 이보다 크면 '큐브 잡힘'
+  max_retries: 2
+  reshoot_after_place: false   # true: 매번 놓은 뒤 재촬영 (큐브가 밀렸을 때 안전)
+
+# 촬영 자세: 카메라가 바구니를 볼 때 팔이 가리지 않는 자세 (모터 deg). --teach 로 측정
+# 아래 값은 URDF 상 툴이 베이스 앞 16cm, 높이 11cm 에 오는 자세 (반드시 실물 확인 후 --teach 값으로 교체)
+home_pose: {shoulder_pan: 0.0, shoulder_lift: -70.0, elbow_flex: 40.0, wrist_flex: 90.0, wrist_roll: 0.0, gripper: 30.0}
+
+# A4 위 놓는 자리 5개 [x, y] (m). --teach 로 A4 위치를 재서 입력
+place_slots:
+  - [0.20, -0.12]
+  - [0.24, -0.12]
+  - [0.20, -0.16]
+  - [0.24, -0.16]
+  - [0.22, -0.20]
+place_yaw: null         # 놓을 때 집게 방향 (deg). null = 집을 때 손목 각도 유지 (손목 회전 시간 절약)
+
+geometry:
+  # 바구니 안쪽 네 구석 [x, y] (m). --teach 로 측정 후 python kinematics.py --reach 로 도달 확인
+  basket_corners_xy: []
+
+logging:
+  trials_csv: logs/trials.csv
+  save_images: true     # 촬영 이미지를 logs/img/ 에 저장

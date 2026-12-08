@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 실행 중 생기는 이미지 (trials.csv 는 보고서용으로 추적)
+logs/img/
+logs/teach.txt
+
+# 수업 자료 원본
+*.pdf
